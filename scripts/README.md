@@ -1,0 +1,116 @@
+# scripts/
+
+| 脚本 | 状态 | 用途 |
+|---|---|---|
+| `check-labs.sh` | 可用（v0.2） | labs 统一检查：每个 lab 过 `go vet` + `go test`，再核对 `expected/` 与 `samples/` |
+| `check-links.py` | 可用（v1.0） | 链接体检：站内路由、相对路径、锚点（读源码）；`--external` 加查外链 |
+| `check-anchors-html.py` | 可用（v2.0） | 产物爬虫：在 VitePress 构建出的 HTML 上验 `id` 与站内 `href` 是否真存在 |
+| `check-mermaid.py` | 可用（v2.0） | Mermaid 语法体检：图类型、括号配对、`linkStyle` 越界；`--render` 走 mmdc 真渲染 |
+| `check-stats.py` | 可用（v1.0） | 规模数字体检：门面文件里的几课 / 几个实验 / 几条，与文件系统实数比对 |
+| `check-sensitive.sh` | 可用（POSIX sh） | 敏感词扫描：按本地词表查 `site/` 下是否出现不该公开的组织名与系统名 |
+| `mdpaths.py` | 可用（v2.0） | 共用入参模块：`check-mermaid.py` 的单文件 / 目录 / 通配符展开 |
+| `replace-self-reference.py` | 可用 | 自称统一：把正文里混用的第一人称改成「笔者」，跳过代码块 |
+| `html2mdx.py` | 可用 | 解析 HTML 文档，产出 Markdown 骨架（只做机械转换，语义改写人工完成） |
+| `sensitive-words.txt` | 本地，不入库 | 敏感词表，从 `.example` 复制后按需扩充 |
+
+## 共用入参规则
+
+`check-mermaid.py` 的路径参数由 `mdpaths.py` 展开，规则如下：
+
+```bash
+python3 scripts/check-mermaid.py                     # 默认全仓
+python3 scripts/check-mermaid.py site/docs/02-lossless # 目录递归取全部 .md
+python3 scripts/check-mermaid.py a.md b.md             # 多个文件
+python3 scripts/check-mermaid.py 'site/docs/**/*.md'   # 通配符
+```
+
+三条约定：
+
+1. **不存在的路径直接报错，退出码 2。** 旧版会静默变成空列表，然后在汇总处抛
+   `ZeroDivisionError` —— 报错位置离原因十米远。
+2. **`index.md` 递归时跳过**（站点 Hero 版式，不属课程正文）；显式点名传进来时照常统计。
+3. **重复参数自动去重**，`site/docs` 与 `site/docs/01-paradigm` 一起传不会算两遍。
+
+## 用法
+
+```bash
+# 首次：准备词表
+cp scripts/sensitive-words.txt.example scripts/sensitive-words.txt
+
+# 敏感词扫描（POSIX sh，用 sh / dash 跑都成立）
+./scripts/check-sensitive.sh
+sh scripts/check-sensitive.sh site labs
+
+# labs 检查（CI 也跑这个）
+./scripts/check-labs.sh
+
+# 链接体检（CI 只跑站内；外链手工跑，结果里的「拒绝访问」是噪声不是断链）
+python3 scripts/check-links.py
+python3 scripts/check-links.py --external --verbose
+
+# 构建产物锚点爬虫（先构建）
+cd site && pnpm build && cd ..
+python3 scripts/check-anchors-html.py --verbose
+
+# Mermaid 语法体检
+python3 scripts/check-mermaid.py                    # 全仓 Markdown + .mmd
+python3 scripts/check-mermaid.py --list             # 只列块与图类型
+python3 scripts/check-mermaid.py --render           # 用 mmdc 真渲染（需 npm i -g @mermaid-js/mermaid-cli）
+cd labs/05-clos-topo && go run . -exp 1 -format mermaid > /tmp/clos.md && cd ../..
+python3 scripts/check-mermaid.py /tmp/clos.md       # 校验生成型图
+
+# 自称统一（默认预览；--write 落盘，--check 供 CI）
+python3 scripts/replace-self-reference.py
+python3 scripts/replace-self-reference.py --write --map "旧自称已经=本课程已经"
+python3 scripts/replace-self-reference.py --check
+
+# 规模数字体检（CI 也跑这个；--all 先看一遍实数）
+python3 scripts/check-stats.py
+python3 scripts/check-stats.py --all
+
+# HTML 转 Markdown 骨架（输出到 /tmp 校对后再手工重写）
+python3 scripts/html2mdx.py <源目录>/lesson-01.html -o /tmp/l1.md
+
+# 覆盖标题（传讲次标题的规范写法）
+python3 scripts/html2mdx.py <源目录>/lesson-03.html \
+  --title "第04讲 · RoCEv2 与 DCB" -o /tmp/l3.md
+```
+
+`html2mdx.py` 的产出**不能直接入库**：
+
+- 只做结构映射（规则见脚本顶部注释的映射表）
+- 源文档的双栏 `div.compare` 会转成表格，行语义需人工核对（产出里带 `<!-- MIGRATION -->` 标记）
+- 组织名、系统名、个人记载不会被清洗 → 必须人工改写
+- 讲次模板要求的分段（本节目标 / 机制拆解 / …）缺哪段，脚本会在「待人工处理」里列出来
+
+`check-labs.sh` 会重新生成 `expected/` 再 `git diff`。改了模型就有 diff，
+确认是有意改动后 `git add labs/<lab>/expected` 一起提交。
+它由 `.github/workflows/labs.yml` 在 `labs/**` 变更时触发。
+
+`check-links.py`、`check-mermaid.py`、`check-stats.py` 与 `check-sensitive.sh` 由
+`.github/workflows/docs.yml` 在内容变更时触发。
+链接体检只查站内：外链会因对方反爬（ACM、DOI 常见 403）与网络抖动误报，
+所以判定分两级 —— 404/410/域名解析失败算断链，403/429/拒连只记警告。
+
+`check-sensitive.sh` 的词表不进库，仓库也不内置红线词。没有 `scripts/sensitive-words.txt`
+时脚本打印跳过并 `exit 0`；要在 CI 里真扫，得用 secret 把词表写进该文件。
+
+## 两套锚点检查为什么要并存
+
+| | `check-links.py` | `check-anchors-html.py` |
+|---|---|---|
+| 输入 | Markdown 源码 | 构建后的 HTML |
+| slug 来源 | 按 markdown-it-anchor 规则**近似还原** | 渲染器写好的 `id="..."` |
+| 何时红 | PR 阶段，不用构建 | 构建之后 |
+| 抓不到 | 插件生成的锚点、渲染期改写的 id | 源码里已经写错但被渲染修掉的链接 |
+
+VitePress 构建自己只拦死路由，**死锚点它不管**。所以两边都要跑：
+源码侧早发现，产物侧兜底。
+
+## Mermaid 检查的边界
+
+静态校验拦的是真错：图类型关键字拼错、括号或引号没闭合、`linkStyle` 序号越界、
+标签里混进未转义的 HTML 标签。它拦不了「语法合法但图很难看」这类问题。
+
+要真渲染就加 `--render`，它调 `mmdc`（`@mermaid-js/mermaid-cli`）。CI 里不跑：
+装一次要拖 Chromium，几十秒到几分钟，收益不抵成本。本地偶尔跑一次足够。

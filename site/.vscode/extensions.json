@@ -1,0 +1,4 @@
+{
+  "recommendations": ["vue.volar"],
+  "unwantedRecommendations": ["astro-build.astro-vscode"]
+}

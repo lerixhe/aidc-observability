@@ -44,8 +44,8 @@ L2 的两个 lab（`03-fault-inject`、`05-clos-topo`）是**双模式**：
 | Lab | 层 | 对应课 | 内容 | 可用 |
 |---|---|---|---|---|
 | `00-setup` | L1 | 01 | 环境自检：工具版本、lab 盘点、冒烟检查 | ✅ |
-| `01-traffic-model` | L1 | 02 | IDC 小流 vs AllReduce 同步突发的到达率对照 | ✅ |
-| `02-pfc-sim` | L1 | 05-06 | PFC / ECN / DCQCN 参数化队列模型，输出时序与场景对比 | ✅ |
+| `01-traffic-model` | L1 | 00 | IDC 小流 vs AllReduce 同步突发的到达率对照 | ✅ |
+| `02-pfc-sim` | L1 | 05 | PFC / ECN / DCQCN 参数化队列模型，输出时序与场景对比 | ✅ |
 | `04-nccl-trace` | L1 | 08 | 解析 NCCL 日志，还原流量矩阵、核算 busbw、定位 straggler | ✅ |
 | `03-fault-inject` | L2 | 07 | 四大故障的注入剧本、遥测指纹判读器与真实 0x8808 pause 帧注入 | ✅ |
 | `05-clos-topo` | L2 | 09 | 2 spine / 4 leaf，流数与 hash 口径决定 ECMP 极化 | ✅ |
@@ -77,16 +77,15 @@ docker compose -f labs/docker-compose.telemetry.yml up -d
 
 ## 统一结构
 
-```
-labs/NN-<slug>/
-├── README.md      # 目标 / 前置 / 命令 / 观察什么 / 思考题 / 模型边界
-├── Makefile       # make run / make test / make expected / make clean
-├── go.mod         # 每个 lab 独立 module，不共享依赖
-├── *.go           # 模型与报告分离，便于读者改参数不改逻辑
-├── topo.clab.yml  # 仅 L2 有：containerlab 拓扑，接口与地址写在文件头
-├── scripts/       # 仅 L2 有：真环境采集脚本
-└── expected/      # 预期输出样本，CI 用来做自校验
-```
+| 文件 | 作用 |
+|---|---|
+| `README.md` | 目标 / 前置 / 命令 / 观察什么 / 思考题 / 模型边界 |
+| `Makefile` | `make run` / `make test` / `make expected` / `make clean` |
+| `go.mod` | 每个 lab 独立 module，不共享依赖 |
+| `*.go` | 模型与报告分离，便于读者改参数不改逻辑 |
+| `topo.clab.yml` | 仅 L2 有：containerlab 拓扑，接口与地址写在文件头 |
+| `scripts/` | 仅 L2 有：真环境采集脚本 |
+| `expected/` | 预期输出样本，CI 用来做自校验 |
 
 `expected/` 是这套东西能长期维护的关键：模型输出被锁进样本，改参数导致的行为变化
 会在 diff 里显式出现，而不是悄悄发生过。

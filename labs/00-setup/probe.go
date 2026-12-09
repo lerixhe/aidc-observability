@@ -23,8 +23,8 @@ type Lab struct {
 // knownLabs 是登记表。labs/ 里出现未登记的目录时，自检会提醒。
 var knownLabs = []Lab{
 	{"00-setup", "L1", []string{"go"}, "01", "环境自检：这台机器能跑哪些 lab", true},
-	{"01-traffic-model", "L1", []string{"go"}, "02", "IDC 小流 vs AllReduce 同步突发", true},
-	{"02-pfc-sim", "L1", []string{"go"}, "05,06", "PFC / ECN / DCQCN 参数化队列模型", true},
+	{"01-traffic-model", "L1", []string{"go"}, "00", "IDC 小流 vs AllReduce 同步突发", true},
+	{"02-pfc-sim", "L1", []string{"go"}, "05", "PFC / ECN / DCQCN 参数化队列模型", true},
 	{"04-nccl-trace", "L1", []string{"go"}, "08", "从 NCCL 日志还原流量矩阵与 straggler", true},
 	{"03-fault-inject", "L2", []string{"go", "docker", "containerlab"}, "07", "四大故障的注入剧本与遥测指纹判读", true},
 	{"05-clos-topo", "L2", []string{"go", "docker", "containerlab"}, "09", "2 spine / 4 leaf 的 ECMP 极化", true},

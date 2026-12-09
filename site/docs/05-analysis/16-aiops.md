@@ -15,6 +15,8 @@ description: 万卡规模下一个物理故障会产生上千条告警。四层�
 
 为了解决这个问题，业界发明了基于图的根因定位算法，它的流程比较复杂，不过已经有了很多开源的库做了良好的封装，用户拿来即用，比如 networkx。
 
+下面是一段示意代码，按覆盖、时间先验与异常量级三项加权；`labs/10-rca` 的实现用 coverage 与 precision 的 F1 再加时间先验，两段代码的参数不同，排序思想一致。
+
 ```py
 import networkx as nx
 
@@ -23,24 +25,31 @@ g = nx.DiGraph()
 g.add_edge("spine-01", "leaf-11")
 g.add_edge("leaf-11", "gpu-node-07")
 
-# 一次 incident 里的告警节点集
+# 一次 incident 里的告警节点集，端口用「节点:端口」表示
 alarm_nodes = {"leaf-11", "gpu-node-07", "leaf-11:s3", "gpu-node-07:eth0"}
+alarm_entities = {a.split(":")[0] for a in alarm_nodes}
 
-# 找共同上游祖先：所有告警节点都能到达的节点
+# 找共同上游祖先：所有告警实体都能到达的节点（零长度路径算可达）
 candidates = [
     n for n in g.nodes
-    if all(nx.has_path(g, n, a.split(":")[0]) for a in alarm_nodes if a != n)
+    if all(nx.has_path(g, n, a) for a in alarm_entities)
 ]
 
-# 打分：覆盖告警多、时间最早、异常量级大者优先
-def score(node, alarm_ts, alarm_mag):
-    covered = sum(1 for a in alarm_nodes if nx.has_path(g, node, a.split(":")[0]))
-    return covered * 2 - alarm_ts.get(node, 99) + alarm_mag.get(node, 0)
+# 评分：覆盖告警的比例、首次告警的早晚、异常量级，三项加权
+alarm_ts = {"spine-01": 1, "leaf-11": 2, "gpu-node-07": 5}   # 相对 incident 起点的秒数
+alarm_mag = {"spine-01": 3, "leaf-11": 12, "gpu-node-07": 2}  # 异常量级，归一化前的值
 
-print(sorted(candidates, key=score, reverse=True)[:3])
+def score(node, ts, mag):
+    covered = sum(1 for a in alarm_entities if nx.has_path(g, node, a))
+    coverage = covered / len(alarm_entities)
+    early = 1.0 / (1.0 + ts.get(node, 60))
+    magnitude = min(mag.get(node, 0) / 12.0, 1.0)
+    return 0.6 * coverage + 0.3 * early + 0.1 * magnitude
+
+print(sorted(candidates, key=lambda n: score(n, alarm_ts, alarm_mag), reverse=True)[:3])
 ```
 
-为了使用它，需要维护一张完整的拓扑图，这些设备之间通过 LLDP 与 BGP 邻居自动发现，配置数据补齐接口与队列的属性。同很多分布式算法一样，它也使用「多数证据」的机制：一个候选根因要覆盖过半的告警节点才算数，覆盖不到的排到后面去。
+为了使用它，需要维护一张完整的拓扑图，这些设备之间通过 LLDP 与 BGP 邻居自动发现，配置数据补齐接口与队列的属性。候选根因要求覆盖全部告警实体，覆盖不到的进不了候选列表；打分再按覆盖率、时间与量级排序。
 
 不过这套算法还需要考虑拓扑漂移、时钟漂移、告警收敛等很多细节问题，同时因为要拿全网的告警集去图上匹配，意味着单次定位的耗时比人工敲两条命令长得多，快的那条路永远是「我知道大概是哪台」。
 
@@ -64,16 +73,72 @@ print(sorted(candidates, key=score, reverse=True)[:3])
 
 ## 判读与实操
 
-一个能跑起来的最小闭环是这样：
+### 输入是什么
+
+RCA 要吃三份数据，缺一份都跑不出可用的排序。
+
+拓扑：LLDP 邻居与 BGP 会话自动发现，配置数据补齐接口、队列与 rail 归属。边表示有向的转发关系，ECMP 的多条等价路径展开成多条边。
+
+告警流：每条告警至少带实体（设备、端口）、首次触发时间与严重度。端口用「设备:端口」表示，实体名要和拓扑里的节点名对得上。
+
+任务元数据：任务 ID、Rank 分布、并行策略与起止时间，用来判断「全体还是个别慢」，也用来把告警归到任务。
+
+### 收敛
+
+`labs/10-rca` 的拓扑是 2 spine × 4 leaf × 2 host = 14 个节点，200 轮随机故障，收敛窗口 150 ms。expected 输出里，4013 条告警压成 661 个 incident，压缩比 6.1×（4013 ÷ 661 ≈ 6.07）。
+
+压缩比有适宜区间。收敛窗口从 150 ms 收到 10 ms，压缩比降到 3.6×，三种方法的 Top-1 都到 94% 以上；放到 500 ms，压缩比升到 6.4×，按告警条数排序掉到 53%。窗口放宽会把无关告警卷进来，窗口收紧会让主 incident 变干净。收敛质量决定 RCA 的上限。
+
+### 三种方法差在哪
 
 ```text
-数据：gNMI 订阅（秒级）+ 探测结果 + 拓扑图（LLDP/BGP 自动发现）+ 任务元数据
-收敛：同设备同时间窗的告警折叠成一个 incident；下游告警标记为「疑似派生」
-RCA ：incident 节点集 → 图上找共同上游祖先 → 按传播路径打分排序 → 输出候选根因
-处置：候选根因 + 置信度 → 低危动作自动、高危动作审批 → 执行后验证 → 不达预期回滚
+方法                        Top-1      Top-3         平均排名
+按告警条数排序                     56%        88%        2.75
+按最早时间排序                     82%        100%        1.18
+图打分（本 lab）                  93%        100%        1.07
 ```
 
+按告警条数排序最差：一个故障的派生告警最多，根因往往不是告警最多的那个。按最早时间排序能到 82%，会被上游反向告警带偏。图打分到 93%，靠 precision 压住「什么都覆盖」的顶层节点。
+
+### 评分权重
+
+图打分的公式是 `score = F1(coverage, precision) × (0.4 + 0.6 × 时间先验)`。
+
+coverage 是加权解释的告警量占比，critical 计 3 分、warning 计 1 分。不加权的话，一台设备十几条 warning 会把根因那两条 critical 淹掉；实测 host 根因的 Top-1 从 60% 出头升到 93%，整体从 82% 拉到 93%。
+
+precision 是下游实体里真正报警的比例，分母是实体个数。这一项惩罚「覆盖面最大的顶层节点」，没有它 spine 永远排第一。
+
+时间先验的权重系数是 0.4 + 0.6 × 先验，先验为 0 时系数 0.4，先验为 1 时系数 1.0。
+
+### 一轮明细怎么读
+
+```text
+真值：leaf1（leaf 层）· optics-degrade · t0=1543ms
+告警 17 条 → 3 个 incident；取包含真值的那个，含 4 个实体
+
+  候选根因（图打分）
+  #   实体         score  coverage  precision      时间
+  1   leaf1      0.876       94%       100%    0.84  ← 命中真值
+  2   spine1     0.471      100%        31%    1.00
+  3   host3      0.293       31%       100%    0.36
+```
+
+判读按四步走。第一步看 Top-1 是否命中真值，没中先记下偏差。第二步看告警流的第一条：spine1 的 `neighbor-down` 比 leaf1 的 critical 告警早 28 ms，这是上游反向告警，按最早时间排序会在这里选错。第三步看 coverage 100% 的 spine1 为什么排第二：它的 precision 只有 31%，14 个下游里只有 4 个真的报了警。第四步把三种方法的 Top-3 摆在一起：图打分是 leaf1 > spine1 > host3，按告警条数是 host3 > host2 > leaf1，按最早时间是 spine1 > leaf1 > host2。
+
+Top-1 不中时回查三处输入：拓扑有没有漂移、时钟有没有核对、告警有没有分级。三处都干净，再看单故障假设是否被打破。
+
+### 失败模式
+
+- 拓扑静态生成，没有配置漂移与 LLDP 发现误差；真实环境的图不准是常见问题。
+- 告警由语法生成，kind 与层级的对应写死在代码里；真实告警的语义要脏得多。
+- 没有时钟漂移，所有告警时间来自同一个时钟；真实环境里时钟没核对会把传播方向判反。
+- 故障严格沿拓扑向下传播，跨 leaf 的路径故障需要路径级拓扑，节点图覆盖不了。
+- 每轮只有一个根因；两个故障叠加时，算法会把它们当成一个。
+- 不覆盖处置层，自动化处置、验证与回滚都不在本 lab 里。
+
 质量指标比算法选型重要，没有这几个数字，任何「我们上了图算法」都无法证明价值。告警压缩比看一千条告警压成几个 incident；根因命中率看人工确认的根因是否在候选 Top-3 内；误报率与漏报率看收敛规则与阈值的效果；处置成功率与回滚率看自动化是否可信；平均定位时长看 RCA 环节对 MTTR 的实际贡献。
+
+配套实验：`labs/10-rca`（`make run`）
 
 ## 习题
 
@@ -135,6 +200,8 @@ RCA。把网络建成图，用「共同上游祖先加传播路径评分」输�
 
 :::
 
+**思考题**：如果只能先把一层做扎实，你选告警收敛还是 RCA，理由是什么。
+
 ## 小结
 
 万卡规模下，一个物理故障会广播出上千条告警。放大来自三个机制：依赖广播、路径广播、视角广播。真正把人淹死的不是这些，是「源头不响、叶子全响」的那几类，PFC 风暴和光模块劣化都在里面。
@@ -159,10 +226,6 @@ RCA。把网络建成图，用「共同上游祖先加传播路径评分」输�
 
 :::
 
-## 思考
-
-留一个思考题：如果只能先把一层做扎实，你选告警收敛还是 RCA，理由是什么。
-
 ## 参考资料
 
 - [Google SRE Book — Managing Incidents / Being On-Call](https://sre.google/sre-book/managing-incidents/)（事件管理与告警收敛的工程实践基线）
@@ -172,7 +235,7 @@ RCA。把网络建成图，用「共同上游祖先加传播路径评分」输�
 - Nygard, *Release It!*（熔断、舱壁等稳定性模式，处置层兜底设计的来源）
 - [RFC 5905 — NTPv4](https://www.rfc-editor.org/rfc/rfc5905.html)（跨设备时序对齐，RCA 的前置条件）
 
-## 扩展阅读
+### 延伸阅读
 
 **1.** [你以为根因定位算法真的很完美？](https://how.complexsystems.fail/)
 

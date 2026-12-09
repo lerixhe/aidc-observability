@@ -20,7 +20,7 @@ expected:
 	$(GO) run . \
 		| sed -E 's#^仓库 .*#仓库 <repo>#' \
 		| sed -E 's#^平台 .*#平台 <os/arch> · <n> 核#' \
-		| sed -E 's#^(go|python3|docker|containerlab)( +)[0-9][0-9.]*#\1\2<ver>#' \
+		| sed -E 's#^(go|python3|[Dd]ocker|containerlab)( +)[0-9][0-9.]*#\1\2<ver>#' \
 		> expected/summary.txt
 
 clean:

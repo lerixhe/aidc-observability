@@ -12,8 +12,8 @@
 - 队头阻塞怎么让无辜流陪绑
 - pause 帧传播延迟怎么吃掉缓冲余量
 
-对应课程：[05 PFC](../../site/docs/02-lossless/05-pfc.md)、
-[06 ECN + DCQCN](../../site/docs/02-lossless/06-ecn-dcqcn.md)、
+对应课程：[05 PFC](../../site/docs/02-lossless/05-pfc.md)。
+延伸：[06 ECN + DCQCN](../../site/docs/02-lossless/06-ecn-dcqcn.md)、
 [07 四大典型故障](../../site/docs/02-lossless/07-fault-modes.md)。
 
 ## 2. 跑起来
@@ -24,7 +24,7 @@
 cd labs/02-pfc-sim
 make run       # 默认场景：incast + PFC，打印摘要 + 火花线 + 写 out/timeseries.csv
 make compare   # 六种配置横向对比，一张表看完
-make test      # 7 个单测，覆盖水线判定、反压解除、DCQCN 效果、HoL
+make test      # 8 个单测，覆盖水线判定、反压解除、DCQCN 效果、HoL
 ```
 
 ## 3. 模型怎么建的
@@ -51,7 +51,7 @@ make test      # 7 个单测，覆盖水线判定、反压解除、DCQCN 效果�
 | `idc` | 传统 IDC 大量小流随机到达 | 出端口的 80% | 队列几乎不堆，PFC 零触发 |
 | `hol` | 一半流量去慢目的地，一半去健康目的地 | 超出出端口 4 倍 | 无辜流的达成率 |
 
-## 4. 五个实验
+## 4. 六个实验
 
 ### 实验一：把 IDC 面板搬到智算网络
 
@@ -120,8 +120,9 @@ F2 拿到 10.7%，和真正的罪魁祸首一样惨。原因不是 F2 自己的�
 go run . -pause-delay 40 -duration 1000
 ```
 
-pause 帧要 40 μs 才传到上游，这 40 μs 里四条链路还在全速发，在途 4000 KB 撞进
-只有 1024 KB 的缓冲，丢 7170 KB。延迟从 2 μs 拉到 40 μs，一个看似无害的参数把
+pause 帧要 40 μs 才传到上游，这 40 μs 里四条链路还在全速发：4 × 25 KB/μs × 40 μs =
+4000 KB 在途，四个 ingress 缓冲合计只有 4 × 256 KB = 1024 KB，装不下。1000 μs 里
+一共丢 9170 KB，与关掉 PFC 时相同。延迟从 2 μs 拉到 40 μs，一个看似无害的参数把
 无损网络变成了有损网络。
 
 工程推论：**缓冲要按 pause 传播延迟 × 线速来配**，不是按业务平均 BDP 配。

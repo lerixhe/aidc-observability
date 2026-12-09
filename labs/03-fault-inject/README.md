@@ -175,14 +175,6 @@ per-priority 流控。这里做到的是「线上有真帧、内核有真拦截�
 
 ## 6. 拓扑
 
-```text
-h1 ─┐                   ┌─ h3  慢目的地
-    ├─ leaf1 ─ spine1 ─ leaf2
-h2 ─┘                   └─ h4  健康目的地
-```
-
-同一张图用 Mermaid 再画一次，GitHub 与 IDE 里能直接渲染：
-
 ```mermaid
 flowchart LR
     h1[h1 10.0.1.2] --> leaf1

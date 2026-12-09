@@ -16,33 +16,52 @@
 cd labs/00-setup
 make run     # 体检报告
 make try     # 体检 + 冒烟检查
-make test    # 单测
+make test    # 8 个单测
 ```
 
 不需要任何第三方依赖。
+
+对应课程：[01 先把实验跑起来](../../site/docs/00-intro/01-lab-setup.md)。
 
 ## 3. 输出长什么样
 
 ```text
 工具               版本           状态     说明
-go               1.26.3       ✅
-Docker           —            ❌      未安装，或不在 PATH 里
+----------------------------------------------------------------
+go               1.27.5       ✅      
+Docker           29.10.1      ✅      已安装但 daemon 没在跑（macOS 需要先启动 Docker Desktop / OrbStack）
 containerlab     —            ❌      未安装，L2 lab 需要
-python3          3.14.7       ✅
+python3          3.14.7       ✅      
 
-lab 盘点（4 个已落地 / 共登记 9 个）
+lab 盘点（12 个已落地 / 共登记 12 个）
   目录                 层    需要工具                 对应课      可跑     说明
+------------------------------------------------------------------------------------------------
   00-setup           L1   go                   01       ✅      环境自检：这台机器能跑哪些 lab
-  01-traffic-model   L1   go                   02       ✅      IDC 小流 vs AllReduce 同步突发
-  02-pfc-sim         L1   go                   05,06    ✅      PFC / ECN / DCQCN 参数化队列模型
+  01-traffic-model   L1   go                   00       ✅      IDC 小流 vs AllReduce 同步突发
+  02-pfc-sim         L1   go                   05       ✅      PFC / ECN / DCQCN 参数化队列模型
   04-nccl-trace      L1   go                   08       ✅      从 NCCL 日志还原流量矩阵与 straggler
-  03-fault-inject    L2   go+docker            07       —      规划中 · tc/netem 复现 HoL 与 incast
+  03-fault-inject    L2   go+docker+clab       07       ❌      缺 containerlab · 四大故障的注入剧本与遥测指纹判读
+  05-clos-topo       L2   go+docker+clab       09       ❌      缺 containerlab · 2 spine / 4 leaf 的 ECMP 极化
+  06-gnmi-mock       L1   go                   11       ✅      OpenConfig 路径树 + 订阅策略保真度对照
+  07-int-path        L1   go                   12       ✅      INT 逐跳元数据的编码与判读
+  08-pipeline        L1   go                   14       ✅      秒级遥测落盘与查询保真度对比
+  09-slo             L1   go                   15       ✅      三种 SLO 口径与错误预算对照
+  10-rca             L1   go                   16       ✅      告警收敛 + 图打分做根因定位
+  11-case-study      L1   go                   21       ✅      端到端排障剧本 + MTTR 时间账
+
+未登记的目录：telemetry（加到 labs/00-setup/probe.go 的 knownLabs）
+
+下一步
+  1. cd labs/02-pfc-sim && make run
+  2. 想一次跑完所有检查：go run . -try
 ```
 
-三个字段值得看一眼：
+上面「未登记的目录」那一行里的 `telemetry` 是遥测可视化栈的支撑目录（见 `labs/README.md`），不是实验；新 lab 漏登记时也会出现在这里，按提示补 `probe.go` 的 `knownLabs` 即可。
+
+这张表有六列，其中三列值得先看：
 
 - **可跑**：`✅` 能跑，`❌` 缺工具，`—` 还没落地
-- **层**：L1 只需要 Go；L2 需要 Docker，容器的东西都在 v0.4
+- **层**：L1 只需要 Go；L2 需要 Docker 与 containerlab
 - **缺什么**：`❌` 那行会写清缺哪个工具，不用自己猜
 
 ## 4. 依赖说明
@@ -50,11 +69,11 @@ lab 盘点（4 个已落地 / 共登记 9 个）
 | 工具 | 谁需要 | 没有会怎样 |
 |---|---|---|
 | **Go ≥ 1.22** | 所有 L1 lab | 跑不了，先装 <https://go.dev/dl/> |
-| Docker | L2 lab（v0.4） | L1 全部照跑，不影响 |
+| Docker | L2 lab | L1 全部照跑，不影响 |
 | containerlab | L2 拓扑实验 | 同上 |
 | python3 | `scripts/` 里的校验脚本 | 不影响 lab |
 
-macOS 上没有 Docker 也好办：L1 的四个 lab 一个都不需要它。
+macOS 上没有 Docker 也好办：L1 的十个 lab 一个都不需要它。
 真想跑 L2 拓扑，用 GitHub Codespaces 比在本机折腾虚拟机省事（见 `labs/README.md`）。
 
 ## 5. 参数

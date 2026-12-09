@@ -44,7 +44,7 @@ cd labs/06-gnmi-mock
 make run      # 跑保真度对照（默认行为，秒级完成）
 make serve    # 只起 mock 设备，监听 :9339
 make paths    # 列出模拟设备支持的全部叶子路径
-make test     # 11 个单测
+make test     # 13 个单测
 ```
 
 用 curl 观察（另开一个终端）。**注意 `-g`**：路径里的 `[name=...]` 会被 curl 当成 URL glob，
@@ -66,21 +66,15 @@ go run . -subscribe '/qos/.../state/watermark-bytes' -mode sample -interval 500m
 
 ## 4. 指标树
 
-```
-/interfaces/interface[name=Ethernet0|Ethernet4]/
-├── state/oper-status                                    state
-└── state/counters/
-    ├── out-octets                                       counter
-    ├── out-discards                                     counter
-    ├── out-pfc-pause-frames                             counter
-    └── ecn-marked-pkts                                  counter
-
-/qos/interfaces/interface[id=Ethernet0]/
-└── output/queues/queue[name=3]/
-    └── state/
-        ├── watermark-bytes                              gauge
-        └── transmit-pkts                                counter
-```
+- `/interfaces/interface[name=Ethernet0|Ethernet4]/`
+  - `state/oper-status` — state
+  - `state/counters/out-octets` — counter
+  - `state/counters/out-discards` — counter
+  - `state/counters/out-pfc-pause-frames` — counter
+  - `state/counters/ecn-marked-pkts` — counter
+- `/qos/interfaces/interface[id=Ethernet0]/output/queues/queue[name=3]/state/`
+  - `watermark-bytes` — gauge
+  - `transmit-pkts` — counter
 
 队列 `3` 是承载 RoCE 无损流量的优先级，对应课程里「按优先级的 pause 计数」。
 
@@ -122,6 +116,10 @@ SAMPLE        100ms     201        200      100%   32.3 KB
 SAMPLE           1s      21        172       86%    3.4 KB
 SAMPLE           5s       5         32       16%    820 B
 SAMPLE          10s       3         32       16%    491 B
+ON_CHANGE     100ms      14        200      100%    2.3 KB
+ON_CHANGE        1s       3        172       86%     492 B
+ON_CHANGE        5s       1         32       16%     161 B
+ON_CHANGE       10s       1         32       16%     161 B
 ```
 
 水位是 gauge，单点就能判读，所以问题不是「算速率」而是「撞不撞得上」。
@@ -136,12 +134,15 @@ SAMPLE          10s       3         32       16%    491 B
 SAMPLE        100ms     201        3      100%   25.4 KB
 SAMPLE           1s      21        3      100%    2.7 KB
 SAMPLE           5s       5        1       33%    647 B
+SAMPLE          10s       3        1       33%    388 B
 ON_CHANGE     100ms       7        3      100%    910 B
 ON_CHANGE        1s       7        3      100%    910 B
+ON_CHANGE        5s       3        1       33%    388 B
+ON_CHANGE       10s       3        1       33%    388 B
 ```
 
-状态量是 `ON_CHANGE` 的主场：**召回率 100%，数据量省 28 倍**（910 B vs 25.4 KB）。
-300 ms 的抖动，5 s 采样只能碰到 1 次，剩下两次连痕迹都没留。
+状态量是 `ON_CHANGE` 的主场：100 ms 与 1 s 检查间隔下**召回率 100%，数据量省 28 倍**（910 B vs 25.4 KB）；
+间隔拉到 5 s，和 5 s 采样一样只碰到 1 次，剩下两次连痕迹都没留。
 
 反过来说，用 `SAMPLE` 采状态量是纯粹的浪费：99% 的样本写着「还是 UP」。
 

@@ -32,14 +32,16 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 | 集合通信（Collective Communication） | 多卡多机协同的通信原语，如 AllReduce、AllGather、ReduceScatter | 08 |
 | AllReduce | 把各卡数据归约后分发回所有卡，训练里最高频的集合操作 | 08 |
 | straggler（拖后腿者） | 比同伴慢的节点或链路，决定同步任务的完成时间 | 08 |
-| 拓扑感知（Topology Awareness） | 通信库探测硬件连接关系，据此选择路径与顺序 | 10 |
+| SHARP（Scalable Hierarchical Aggregation and Reduction Protocol） | 把集合通信的归约计算下沉到交换机里做，减少回程流量 | 20 |
+| 拓扑感知（Topology Awareness） | 通信库探测硬件连接关系，据此选择路径与顺序 | 08 |
 | RDMA（Remote Direct Memory Access） | 绕过内核与 CPU，网卡直接读写对端内存 | 03 |
 | 内核旁路（Kernel Bypass） | 数据路径不经过内核协议栈，省掉拷贝与中断开销 | 03 |
 | 队列对（QP，Queue Pair） | RDMA 通信端点，发送队列与接收队列成对存在 | 03 |
+| Go-Back-N（回退 N 帧） | 丢一个包就把窗口内后续报文全部重发，代价随窗口增大 | 03 |
 | RoCEv2（RDMA over Converged Ethernet v2） | 把 RDMA 搬到以太网上，用 UDP/IP 封装，可路由 | 04 |
 | InfiniBand（IB） | 原生无损的专有互联，自带集中管理与拥塞控制 | 04 |
 | DCB（Data Center Bridging） | 以太网做无损的一组扩展，含 PFC、ETS、QCN | 04 |
-| GPUDirect RDMA | 网卡直接读写显存，不经过主机内存 | 04 |
+| GPUDirect RDMA | 网卡直接读写显存，不经过主机内存 | 03 |
 | MTU（Maximum Transmission Unit） | 单个报文的最大长度，内部网络常用 1500 或 9000 字节 | 12 |
 
 ## 二、无损机制
@@ -51,12 +53,13 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 | 无损网络（Lossless Network） | 靠逐跳反压与拥塞标记把丢包压到零的网络 | 05 |
 | PFC（Priority-based Flow Control） | 按优先级逐跳反压，队列快满就发 pause 帧让上游停手 | 05 |
 | pause 帧（PFC Pause Frame） | 携带暂停时长的控制帧，只作用于指定优先级 | 05 |
-| pause quanta | PFC 的时间单位，1 quanta 等于 512 bit time，10 Gb/s 下约 51.2 µs | 15 |
+| pause quanta | PFC 的时间单位，1 quanta 等于 512 bit time，10 Gb/s 下约 51.2 ns | 05、15 |
 | XOFF / XON 水线 | 触发暂停与解除暂停的队列阈值，两者之间有回差 | 05 |
 | headroom（预留缓冲） | 为在途报文预留的空间，防止 pause 传播期间丢包 | 05 |
 | 水线阈值（Watermark Threshold） | 队列占用到某个值就触发某个动作的界线 | 05 |
 | PFC 风暴（PFC Storm） | 反压沿拓扑连锁扩散，大范围链路被反复暂停 | 07 |
 | PFC 死锁（Deadlock） | 互相等待的循环反压，谁也无法前进 | 07 |
+| PFC watchdog | 队列被暂停超时后强制恢复并丢弃积压，用允许丢一点换不永久死锁 | 05 |
 | 队头阻塞（HoL，Head-of-Line Blocking） | 一个出口慢，同队列里其他流量一起被挡住 | 07 |
 | incast（多打一） | 多个上游同时发往同一个出口，出口瞬时过载 | 07 |
 | ECN（Explicit Congestion Notification） | 交换机在队列将满时给报文打标记，端侧看到就降速 | 06 |
@@ -64,7 +67,7 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 | DCQCN | RoCE 上的端网协同拥塞控制，收到 CNP 就降速、按定时器恢复 | 06 |
 | CNP（Congestion Notification Packet） | 接收端回给发送端的拥塞通知报文 | 06 |
 | ECN 标记率 | 被标记报文数与该优先级发出报文数之比，分母必须写死 | 15 |
-| 信反压（Credit-Based Flow Control） | 发送端按对端授予的配额发包，配额用完自动停发 | 20b |
+| 信用反压（Credit-Based Flow Control） | 发送端按对端授予的配额发包，配额用完自动停发 | 20b |
 
 ## 三、流量与拓扑
 
@@ -78,7 +81,7 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 | Rail（轨） | 按网卡序号切分的网络平面，同序号网卡连同一 rail | 09 |
 | rail-optimized（轨优化） | 集合通信顺着 rail 走，避免跨 rail 跳转 | 09 |
 | ECMP（Equal-Cost Multi-Path） | 等价多路径，按哈希把流分摊到多条路径 | 09 |
-| 哈希极化（Hash Polarization） | 哈希不均导致部分链路拥塞、其余空闲 | 09 |
+| 极化度（Polarization） | 最大链路占比除以均分占比（等价链路数的倒数）；1.00 是完美均分，2.00 表示两条等价上行只用到一条 | 04b |
 | 超节点（Superpod） | 几十到几百 GPU 装在一柜或相邻几柜、域内全互联的整机形态 | 10 |
 | scale-up（纵向扩展） | 域内 GPU 之间用私有高速互联通信，内存语义 | 10 |
 | scale-out（横向扩展） | 跨节点用网卡与交换机通信，报文语义 | 10 |
@@ -162,7 +165,7 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 
 | 术语 | 一句话释义 | 课 |
 |---|---|---|
-| HBM（High Bandwidth Memory） | GPU 上的高带宽显存 | 08 |
+| HBM（High Bandwidth Memory） | GPU 上的高带宽显存 | 10 |
 | DCGM（Data Center GPU Manager） | GPU 指标采集组件，域内可观测的主要入口 | 10 |
 | NVML | NVIDIA 管理库，DCGM 的底层接口 | 10 |
 | XID | GPU 硬件错误码，靠查表区分可恢复与不可恢复 | 10 |
@@ -199,7 +202,7 @@ description: 一百二十余条术语的中英对照与一句话释义，按主�
 
 ## 九、三种叫法的来源
 
-同一个机制在三个圈子里有三个名字。芯片厂商按寄存器命名，比如 `out-pfc-pause-frames`；运维按现象命名，比如「pause 高」「队列顶了」；论文按机制命名，比如「逐跳反压」「信反压」。
+同一个机制在三个圈子里有三个名字。芯片厂商按寄存器命名，比如 `out-pfc-pause-frames`；运维按现象命名，比如「pause 高」「队列顶了」；论文按机制命名，比如「逐跳反压」「信用反压」。
 
 三种叫法各自只描述自己看得见的那一段。芯片侧看得见队列与阈值两个量，于是叫它水线触发；运维侧看得见端口被暂停，于是叫它 pause 高；论文关心端到端行为，于是叫它逐跳反压。三个名字指向同一条因果链上的三个位置。
 

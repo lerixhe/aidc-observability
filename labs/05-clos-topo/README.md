@@ -26,8 +26,8 @@ Clos 上联做到 1:1 无收拢，不代表两条上行会各吃一半。
 cd labs/05-clos-topo
 make run        # 三个实验，零依赖
 make topo       # 拓扑与地址表
-make test       # 9 个单测，守住散列与统计口径
-make run -scan 1,2,4,8,16   # 自定义流数序列（更极端的少量流）
+make test       # 10 个单测，守住散列与统计口径
+go run . -scan 1,2,4,8,16   # 自定义流数序列（更极端的少量流）
 go run . -topo -format mermaid  # 输出基础 Mermaid 拓扑图
 go run . -exp 1 -flows 64 -format mermaid  # 输出链路负载着色的 Mermaid 图
 ```
@@ -46,8 +46,11 @@ make destroy
 
 ```text
 流数    leaf1     leaf2     leaf3     leaf4     最差极化度  CV     判定
-8       2:0       0:2       0:1       1:1       2.00        0.87   严重不均
-2048    222:198   249:220   213:205   230:230   1.06        0.04   可接受
+8       0:2       1:1       0:1       1:1       2.00        0.71   严重不均
+32      2:5       3:4       4:1       8:2       1.60        0.48   严重不均
+128     16:9      11:15     18:12     21:13     1.28        0.22   明显不均
+512     50:46     46:58     64:53     73:55     1.14        0.10   可接受
+2048    205:215   230:239   223:195   235:225   1.07        0.04   可接受
 ```
 
 极化度 = 最忙那条上行的占比 ÷ 均分时应有的占比。1.0 完美，2.0 是「两条只用一条」。
@@ -60,10 +63,10 @@ make destroy
 ```text
 口径               最差极化度  CV     最大链路占比
 L3（src/dst IP）     2.00        1.00   100%
-L4（五元组）         1.09        0.09   54.7%
+L4（五元组）         1.00        0.00   50%
 ```
 
-三层口径下，端口根本不参与散列。同一对主机的一百条连接，全部走同一条上行。
+三层口径下，端口根本不参与散列。同一对主机的 64 条连接，全部走同一条上行。
 不是「散得不好」，是**只有一维输入，等价于只有一条路**。
 
 开关在 `net.ipv4.fib_multipath_hash_policy`：0 走三层，1 走四层。
@@ -86,13 +89,30 @@ hash 能做的是「多流之间摊平」，做不了「一条流自己分叉」
 
 ## 4. 拓扑
 
-```text
-        spine1        spine2
-          │ │           │ │
-   ┌──────┴─┴───────────┴─┴──────┐
- leaf1  leaf2  leaf3  leaf4
-   │      │      │      │
- h1 h2  h3 h4  h5 h6  h7 h8
+```mermaid
+flowchart TB
+    spine1[spine1]
+    spine2[spine2]
+    leaf1[leaf1]
+    leaf2[leaf2]
+    leaf3[leaf3]
+    leaf4[leaf4]
+    spine1 --- leaf1
+    spine1 --- leaf2
+    spine1 --- leaf3
+    spine1 --- leaf4
+    spine2 --- leaf1
+    spine2 --- leaf2
+    spine2 --- leaf3
+    spine2 --- leaf4
+    leaf1 --- h1[h1]
+    leaf1 --- h2[h2]
+    leaf2 --- h3[h3]
+    leaf2 --- h4[h4]
+    leaf3 --- h5[h5]
+    leaf3 --- h6[h6]
+    leaf4 --- h7[h7]
+    leaf4 --- h8[h8]
 ```
 
 每台 leaf 两条等价上行，各自 /30 直连一台 spine。

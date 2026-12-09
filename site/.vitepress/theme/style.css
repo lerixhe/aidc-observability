@@ -1,7 +1,8 @@
 /**
  * 全站主题微调（经 theme/index.ts 引入，对所有页面生效）。
  *
- * 第二册主题色系：电光青 + 智算紫（无损算力网络、RoCEv2 与 GPU Fabric）
+ * 第二册主题色系：赛博霓虹蓝 + 深邃电光紫（RDMA 无损算力网、超节点、GPU Fabric）
+ * 强调光感与未来算力感，与第一册的机房工业常青绿形成鲜明区分。
  */
 
 :root {
@@ -13,64 +14,64 @@
 	--sl-text-lg: 17.5px;
 	--sl-font-mono: var(--vp-font-family-mono);
 
-	/* ---------- VitePress 品牌主色映射（电光青 -> 智算紫） ---------- */
-	--vp-c-brand-1: #0891b2;
-	--vp-c-brand-2: #0e7490;
-	--vp-c-brand-3: #155e75;
-	--vp-c-brand-soft: rgba(8, 145, 178, 0.12);
+	/* ---------- VitePress 品牌主色映射（电光青紫） ---------- */
+	--vp-c-brand-1: #0284c7;
+	--vp-c-brand-2: #2563eb;
+	--vp-c-brand-3: #4f46e5;
+	--vp-c-brand-soft: rgba(37, 99, 235, 0.12);
 
 	/* ---------- 基础色板：默认跟随 VitePress 的 light 主题 ---------- */
-	--lp-fg: hsl(224 45% 11%);
-	--lp-muted: hsl(220 14% 40%);
-	--lp-surface: hsl(220 40% 100% / 0.85);
+	--lp-fg: hsl(230 45% 12%);
+	--lp-muted: hsl(230 14% 42%);
+	--lp-surface: hsl(235 50% 99% / 0.88);
 	--lp-surface-solid: hsl(0 0% 100%);
-	--lp-border: hsl(224 35% 15% / 0.1);
-	--lp-border-strong: hsl(224 35% 15% / 0.22);
-	--lp-accent: hsl(192 95% 38%);
-	--lp-accent-alt: hsl(266 72% 52%);
-	--lp-grid: hsl(224 35% 15% / 0.06);
-	--lp-title-from: hsl(224 48% 9%);
-	--lp-title-to: hsl(220 18% 32%);
-	--lp-glow-a: hsl(192 95% 48% / 0.22);
-	--lp-glow-b: hsl(266 80% 58% / 0.2);
-	--lp-shadow: 0 18px 36px -18px hsl(224 40% 18% / 0.16);
+	--lp-border: hsl(240 35% 18% / 0.1);
+	--lp-border-strong: hsl(250 45% 25% / 0.22);
+	--lp-accent: hsl(255 85% 58%);
+	--lp-accent-alt: hsl(190 95% 42%);
+	--lp-grid: hsl(245 40% 20% / 0.05);
+	--lp-title-from: hsl(235 50% 10%);
+	--lp-title-to: hsl(260 30% 35%);
+	--lp-glow-a: hsl(260 85% 60% / 0.2);
+	--lp-glow-b: hsl(190 95% 50% / 0.18);
+	--lp-shadow: 0 20px 40px -18px hsl(250 40% 25% / 0.18);
 
 	/* 尺寸与节奏 */
-	--lp-radius: 14px;
+	--lp-radius: 16px;
 
-	/* 首页 hero 标题允许全宽 */
+	/* 首页 hero 标题 */
 	--vp-home-hero-name-color: var(--lp-title-from);
-	--vp-home-hero-name-background: linear-gradient(145deg, var(--lp-title-from) 20%, var(--lp-accent-alt) 95%);
+	--vp-home-hero-name-background: linear-gradient(135deg, var(--lp-title-from) 20%, var(--lp-accent) 95%);
 }
 
 html.dark {
-	/* ---------- VitePress 暗色品牌主色映射 ---------- */
-	--vp-c-brand-1: #22d3ee;
-	--vp-c-brand-2: #06b6d4;
-	--vp-c-brand-3: #0891b2;
-	--vp-c-brand-soft: rgba(34, 211, 238, 0.16);
+	/* ---------- VitePress 暗色品牌主色映射（高能荧光紫青） ---------- */
+	--vp-c-brand-1: #818cf8;
+	--vp-c-brand-2: #6366f1;
+	--vp-c-brand-3: #4f46e5;
+	--vp-c-brand-soft: rgba(129, 140, 248, 0.16);
 
-	--lp-fg: hsl(220 40% 98%);
-	--lp-muted: hsl(220 14% 68%);
-	--lp-surface: hsl(226 22% 12% / 0.75);
-	--lp-surface-solid: hsl(226 22% 12%);
-	--lp-border: hsl(220 30% 100% / 0.1);
-	--lp-border-strong: hsl(220 30% 100% / 0.22);
-	--lp-accent: hsl(190 95% 56%);
-	--lp-accent-alt: hsl(266 88% 68%);
-	--lp-grid: hsl(220 40% 100% / 0.04);
+	--lp-fg: hsl(230 35% 96%);
+	--lp-muted: hsl(230 14% 68%);
+	--lp-surface: hsl(240 26% 11% / 0.78);
+	--lp-surface-solid: hsl(240 26% 11%);
+	--lp-border: hsl(240 30% 75% / 0.12);
+	--lp-border-strong: hsl(250 50% 75% / 0.28);
+	--lp-accent: hsl(265 92% 70%);
+	--lp-accent-alt: hsl(185 95% 55%);
+	--lp-grid: hsl(230 50% 98% / 0.045);
 	--lp-title-from: hsl(0 0% 100%);
-	--lp-title-to: hsl(220 18% 70%);
-	--lp-glow-a: hsl(190 95% 56% / 0.16);
-	--lp-glow-b: hsl(266 88% 68% / 0.16);
-	--lp-shadow: 0 24px 48px -24px hsl(224 60% 4% / 0.85);
+	--lp-title-to: hsl(240 20% 78%);
+	--lp-glow-a: hsl(265 92% 65% / 0.2);
+	--lp-glow-b: hsl(185 95% 55% / 0.16);
+	--lp-shadow: 0 26px 52px -24px hsl(255 70% 5% / 0.9);
 
 	--vp-home-hero-name-color: var(--lp-title-from);
-	--vp-home-hero-name-background: linear-gradient(145deg, #ffffff 30%, var(--lp-accent) 95%);
+	--vp-home-hero-name-background: linear-gradient(135deg, #ffffff 30%, var(--lp-accent) 95%);
 }
 
 /* ==========================================================================
-   首页 hero：居中版式 + 光晕 + 细网格
+   首页 hero：居中版式 + 弥散光晕 + 斜向点阵脉冲
    ========================================================================== */
 
 .VPHero {
@@ -78,11 +79,11 @@ html.dark {
 	isolation: isolate;
 	overflow-x: clip;
 	background:
-		radial-gradient(52rem 30rem at 12% -10%, var(--lp-glow-a), transparent 72%),
-		radial-gradient(46rem 28rem at 88% -12%, var(--lp-glow-b), transparent 75%);
+		radial-gradient(56rem 34rem at 10% -12%, var(--lp-glow-a), transparent 70%),
+		radial-gradient(48rem 30rem at 90% -10%, var(--lp-glow-b), transparent 72%);
 }
 
-/* 细网格，向上收拢淡出；出血到视口宽度 */
+/* 点阵网格：象征高速脉冲与流式遥测数据流 */
 .VPHero::before {
 	content: '';
 	position: absolute;
@@ -90,11 +91,9 @@ html.dark {
 	inset-inline: calc(50% - 50vw);
 	z-index: -1;
 	pointer-events: none;
-	background-image:
-		linear-gradient(to right, var(--lp-grid) 1px, transparent 1px),
-		linear-gradient(to bottom, var(--lp-grid) 1px, transparent 1px);
-	background-size: 56px 56px;
-	mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 25%, transparent 75%);
+	background-image: radial-gradient(var(--lp-grid) 1.5px, transparent 1.5px);
+	background-size: 28px 28px;
+	mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 30%, transparent 75%);
 }
 
 .VPHero:not(.has-image) .container {
@@ -135,15 +134,15 @@ html.dark {
 
 /* 首页按钮细节 */
 .VPHero .action .VPButton.brand {
-	background: linear-gradient(135deg, var(--vp-c-brand-1), var(--lp-accent-alt));
+	background: linear-gradient(135deg, var(--lp-accent), var(--vp-c-brand-2));
 	border-color: transparent;
-	box-shadow: 0 4px 14px -3px var(--lp-glow-a);
+	box-shadow: 0 4px 16px -3px var(--lp-glow-a);
 	transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .VPHero .action .VPButton.brand:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 8px 20px -3px var(--lp-glow-a);
+	box-shadow: 0 8px 24px -3px var(--lp-glow-a);
 }
 
 .VPHero .action .VPButton.alt {

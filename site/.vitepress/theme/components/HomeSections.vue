@@ -105,7 +105,7 @@ const facts = [
 			</ol>
 		</section>
 
-		<section class="lp-section lp-facts" aria-label="课程说明">
+		<section class="lp-section lp-facts" aria-label="本书说明">
 			<article v-for="f in facts" :key="f.title">
 				<p class="lp-kicker">{{ f.kicker }}</p>
 				<h3>{{ f.title }}</h3>
@@ -142,7 +142,7 @@ const facts = [
 				<p>第一讲讲清问题在哪，第二讲把实验环境跑起来。后面每一讲都默认这两件事已经成立。</p>
 			</div>
 			<a class="lp-cta__btn" :href="withBase('/00-intro/00-what-problem')">
-				进入第一课
+				开始阅读
 				<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
 					<path
 						d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"

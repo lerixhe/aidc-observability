@@ -21,7 +21,7 @@ const stats = computeStats(DOCS_DIR, fileURLToPath(new URL('../../labs', import.
  * 只挂载已有内容的模块，避免侧边栏出现空分组。
  */
 const MODULES = [
-	{ dir: '00-intro', text: '开篇 · 认识这门课' },
+	{ dir: '00-intro', text: '开篇 · 导读与环境' },
 	{ dir: '01-paradigm', text: '第一篇 · 两套世界观' },
 	{ dir: '02-lossless', text: '第二篇 · 不丢包的代价' },
 	{ dir: '03-traffic-topo', text: '第三篇 · 流量与连线' },
@@ -55,7 +55,7 @@ function moduleItems(dir: string) {
 
 const sidebar = [
 	// 导航栏已去掉站名（siteTitle: false），回首页入口放这里
-	{ text: '课程首页', link: '/' },
+	{ text: '本书首页', link: '/' },
 	...MODULES.map(({ dir, text }) => {
 		const items = moduleItems(dir)
 		return items.length ? { text, collapsed: false, items } : null
